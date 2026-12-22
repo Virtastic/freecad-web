@@ -207,7 +207,7 @@
 > | 5 | Display lists / 11 fps | **scoped** — C change + relink + pixel gate, not a JS patch |
 > | 6 | 2 GB heap | **implemented, opt-in** — `FCWEB_HEAP_BYTES`; needs a link + `heapprobe.js` |
 > | 7 | CalculiX threading | **reproducibility closed; threading still unshipped** — see below |
-> | 8 | Chrome/Edge only | **decided** — track, don't build |
+> | 8 | Chrome/Edge only | **closed for Firefox 153+**, which shipped JSPI; Safari still waits for it |
 >
 > **Item 7, corrected 2026-08-18. The reproducibility verdict below has been superseded, and
 > this entry said the opposite of the truth for two days.** It read "production's ccx.wasm is
@@ -590,29 +590,19 @@ must match the current numbers, not merely converge. Then measure speedup on the
 if assembly parallelises but SPOOLES factorisation dominates, the win may be small, and that is
 worth knowing before spending the time.
 
-### 8. Chrome/Edge 137+ only
+### 8. Safari has no JSPI
 
-> **Scoped 2026-08-25.** `tools/boot-gate.py --browser firefox|webkit` exists now, so the
-> day there is an Asyncify build it can be tested rather than argued about. Two things
-> were established trying it:
->
-> The shipped wasm is linked `-sJSPI`. It cannot run on Firefox at all, whatever the
-> dialog code does -- so this is not a bug to fix in the fallback, it is a SECOND ARTIFACT
-> to build and ship, chosen at load time by feature detection. That is the real shape of
-> the work and it was not written down before.
->
-> And it cannot be verified in the Playwright container: headless Firefox there has no GL
-> driver at all ("Exhausted GL driver options"), so the app's own capability gate refuses
-> it before downloading anything -- correctly, and for a reason that says nothing about
-> Firefox on a real machine. Chromium gets swiftshader in that image; Firefox does not.
+> **Closed for Firefox, 2026-12-22.** The plan here was "track, don't build", and tracking was
+> enough: Firefox shipped JSPI in 153, and the same wasm boots and works there
+> (`scratchpad/acceptance.js`, Firefox 162). The remaining gaps are in the README's limits table.
 
-JSPI is the hard dependency, and it is what makes modal dialogs return real answers. Firefox has
-it in development; Safari does not. The Asyncify fallback still exists in the tree but is the
-known-broken variant — it cannot return a user's real choice and can corrupt the CPython stack.
+JSPI is the hard dependency, and it is what makes modal dialogs return real answers. Safari does
+not ship it. The Asyncify fallback still exists in the tree but is the known-broken variant: it
+cannot return a user's real choice and can corrupt the CPython stack.
 
-**Plan: track, don't build.** The gate already refuses cleanly having downloaded nothing, which
-is the right behaviour. Re-check Firefox each release; a second Asyncify build lane would double
-the build matrix to ship a worse product.
+**Plan: track, don't build.** The gate refuses cleanly having downloaded nothing, and tests for the
+feature rather than the browser, so nothing has to change here when Safari ships it. A second
+Asyncify build lane would double the build matrix to ship a worse product.
 
 ---
 

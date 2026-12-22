@@ -393,7 +393,7 @@ async def fc_fit_selection() -> dict:
 async def fc_export(format: str = 'step', objects: list = None, name: str = '',
                     linear_deflection: float = 0.1, angular_deflection: float = 0.5,
                     inline: bool = False) -> dict:
-    """Export objects (default: all) as step|iges|stl|3mf|obj|brep|fcstd. The file is
+    """Export objects (default: all; for stl/3mf/obj, all that are visible) as step|iges|stl|3mf|obj|brep|fcstd. The file is
     DOWNLOADED IN THE PERSON'S BROWSER (they get a toast with the name); you get
     {name, bytes, sha256, format}. bytes_b64 is included only when inline=True or the
     file is under 256 KB -- a print-ready STL is often megabytes, and base64 in your

@@ -31,7 +31,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write   # the web-root tarball is uploaded to the release
   packages: write
 
 jobs:
@@ -130,6 +130,21 @@ jobs:
           docker push "${IMAGE}:latest"
           echo "pushed ${IMAGE}:${TAG}, :${bare}, :latest"
 
+      # The same files for people who serve them from their own web server, so that they do
+      # not need an OCI client to get /usr/share/nginx/html (GitHub #28). Taken out of the
+      # image that was just verified and pushed, never assembled a second time.
+      - name: Attach the web root to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ steps.rel.outputs.image }}
+          TAG: ${{ steps.rel.outputs.tag }}
+        run: |
+          set -eu
+          bash tools/pack-web-root.sh "${IMAGE}:${TAG}" "$TAG" dist
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
+            "dist/freecad-web-${TAG}-webroot.tar.gz" \
+            "dist/freecad-web-${TAG}-webroot.tar.gz.sha256"
+
       # The package a GITHUB_TOKEN creates is PRIVATE, even on a public repo, and there is
       # no API to change that -- only the web UI. So the whole install story silently
       # degrades to a 15-minute local build until somebody remembers to flip it. Checking
@@ -166,6 +181,7 @@ jobs:
             echo "| release | \`${TAG}\` |"
             echo "| image | \`${IMAGE}:${TAG}\` |"
             echo "| install | \`docker pull ${IMAGE}:${TAG}\` |"
+            echo "| web root | \`freecad-web-${TAG}-webroot.tar.gz\` on the release |"
             if [ "${{ steps.vis.outputs.public }}" = "yes" ]; then
               echo "| anonymous pull | works |"
             else

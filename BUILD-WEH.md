@@ -589,9 +589,21 @@ with 1500+ frames painted during the load instead of ~90.
 ## Getting work out: two save paths, and only one is scriptable
 
 `File > Save` and `File > Export` clicked for real both deliver a file
-(`scratchpad/filemenu.js`): `SaveMe.FCStd` 4203 B and `SaveMe-Brick.3mf` 1283 B landed on
+(`scratchpad/filemenu.js`, `scratchpad/exportformats.js`): `SaveMe.FCStd` 4203 B and `SaveMe-Brick.3mf` 1283 B landed on
 disk, 0 page errors. The patched save dialog hands FreeCAD a staging path under
 `/home/web_user/_dl`, and the watcher in the shell delivers it once written.
+
+The patched dialog returns at once, always with the command's first format: 3MF for `File >
+Export`, STL for `Meshes > Export Mesh`, STEP for `Part > Export`. So the page asks for name and
+format itself (`saveDialog` in `freecad-gui.html`) and, when the answer is another format, runs that
+format's own exporter on the selection. glTF is not offered: `ImportGui.export` raises "Cannot save
+to file" for it in this build.
+
+`File > Save` on a document that already has a file never reaches that dialog: C++ writes straight to
+the document's path in the wasm filesystem. The document observer (`_FcwebSaver` in
+`freecad-gui.html`) reports those writes and `drainSaves` delivers them. Code that saves a document
+itself and is not the user pressing Save has to set `FreeCAD._fcweb_saver.quiet` around the call, or
+the user gets a file they did not ask for. `scratchpad/savedocs.js` is the check.
 
 There are two delivery paths, and the difference matters when testing:
 

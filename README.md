@@ -82,7 +82,7 @@ before telling you it worked. Real output from a first run:
   freecad-web is running:   http://localhost:8080/
 ```
 
-Then open **<http://localhost:8080/>** in Chrome or Edge 137+. Use `localhost` rather than
+Then open **<http://localhost:8080/>** in Chrome or Edge 137+, or Firefox 153+. Use `localhost` rather than
 the machine's LAN address: the engine needs a secure context to start.
 
 That last check is not decoration. Every asset can return 200 with every header correct while
@@ -219,7 +219,8 @@ These are real constraints, stated up front rather than discovered:
 
 | | |
 |---|---|
-| **Browser** | Chrome or Edge 137+. Firefox and Safari lack JSPI; they are refused up front having downloaded nothing. |
+| **Browser** | Chrome or Edge 137+, or Firefox 153+, on a desktop. Safari lacks JSPI; it is refused up front having downloaded nothing. |
+| **Firefox** | Works, with these gaps. It has no system save dialog for web pages, so saves and exports go to your Downloads folder, and no backup folder can be chosen. It has no WebHID, so a 3D mouse cannot be connected. |
 | **First load** | ~115 MB. Return visits fetch nothing: the engine is held in Cache Storage and reaches Ready in seconds. |
 | **Memory** | A 16 GB heap ceiling (the wasm64 build; V8 caps wasm64 memory there). The app force-saves your documents and warns before it runs out. |
 | **CalculiX** | Single-threaded, so large FEM jobs are slower than desktop. |
@@ -234,6 +235,8 @@ These are real constraints, stated up front rather than discovered:
   automation is structurally blind to.
 - **[SHARING.md](SHARING.md)** is shared sessions and the AI assistant over MCP: sending a
   link, joining one, passing control, connecting an AI client, and what the operator turns on.
+- **[EMBEDDING.md](EMBEDDING.md)** is putting FreeCAD in a page of your own: opening a file in
+  it, getting it back on every save, and the headers it needs.
 - **[QUICKSTART.md](QUICKSTART.md)** is running it yourself with Docker: the three install
   paths, troubleshooting, updating, uninstalling.
 - **[SECURITY.md](SECURITY.md)** is the threat model, including what is deliberate rather

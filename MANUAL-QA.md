@@ -39,11 +39,11 @@ twenty minutes there.
 
 ## The pass, in order (each line is one thing to try)
 
-Open https://freecad.virtastic.app in Chrome or Edge, and watch for anything that looks
+Open https://freecad.virtastic.app in Chrome, Edge or Firefox, and watch for anything that looks
 wrong rather than anything that errors.
 
-**The wall, before anything else (2 min, Firefox and a phone)**
-- [ ] In Firefox (or Safari): a full-screen "This needs Chrome or Edge on a desktop." page
+**The wall, before anything else (2 min, Safari and a phone)**
+- [ ] In Safari: a full-screen "This needs Chrome, Edge or Firefox on a desktop." page
       with two buttons, and in devtools' network tab NOTHING under `FreeCAD.*` was requested
 - [ ] On a phone, any browser: "This needs a desktop or laptop." with a Copy-this-link button
 - [ ] `?force=1` on the same phone skips the wall (that is the only way past it; never
@@ -507,7 +507,7 @@ actionable; "3D view is janky" is not.
 
 ## Known and accepted — not worth reporting
 
-- Firefox, Safari, and every phone or tablet get the wall, not the app. The gate
+- Safari, Firefox before 153, and every phone or tablet get the wall, not the app. The gate
   (`play-gui/freecad-gui.html`, "Browser support gate") compiles a 56-byte memory64 module
   and calls it through `WebAssembly.promising`; a browser that fails that, or answers a
   Number where a BigInt is required, cannot run this build whatever it claims about JSPI.
@@ -547,7 +547,7 @@ actionable; "3D view is janky" is not.
   requires it; the live API omits it on some entries) -- that reproduces on a desktop and
   belongs upstream. Login and workspaces need a Lens account; `scratchpad/lens.js` takes
   `LENS_EMAIL` / `LENS_PASSWORD` for that leg.
-- Chrome/Edge 137+ only (other browsers are refused up front, having downloaded nothing)
+- Chrome/Edge 137+ and Firefox 153+ only (other browsers are refused up front, having downloaded nothing)
 - First load downloads ~115 MB. Later loads really are cached now — the engine is held in
   Cache Storage, so a return visit fetches **nothing** and reaches Ready in seconds.
   (It genuinely was not cached before 2026-08-16: Chrome's HTTP cache will not retain a

@@ -306,7 +306,7 @@ Test-Deployment
 Write-Host ''
 Write-Host "  freecad-web is running:   http://localhost:$Port/" -ForegroundColor Green
 Write-Host ''
-Write-Host '  Open it in Chrome or Edge 137+ (it needs JSPI, SharedArrayBuffer and WebGL2).'
+Write-Host '  Open it in Chrome or Edge 137+, or Firefox 153+ (it needs JSPI, SharedArrayBuffer and WebGL2).'
 Write-Host "  Use localhost, not this machine's LAN IP -- the engine only starts on a secure context."
 Write-Host ''
 Write-Host "  Stop it:     cd $tree; docker compose down"

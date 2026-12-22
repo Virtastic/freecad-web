@@ -1382,6 +1382,62 @@ class ToolError(Exception):
         self.code, self.hint = code, hint
 
 
+def _scene_objects(d):
+    """What "export everything" means for a mesh file: what the 3D view shows, each solid once.
+
+    Every object of the document would write a Body AND each feature inside it (so a pocket
+    comes out filled by the pad it was cut from), and a boolean's hidden operands. A child of
+    a Body or Part is reached through its container.
+    """
+    return [o for o in d.Objects if o.Visibility and not o.getParentGeoFeatureGroup()]
+
+
+def _leaf_subs(o):
+    """Sub-object paths of the visible leaves under `o`; [''] when it is a leaf itself.
+
+    expandSubObjectNames() in desktop's src/Mod/Mesh/App/Exporter.cpp. A container's own
+    Shape is no substitute: it leaves out the meshes inside.
+    """
+    subs = o.getSubObjects()
+    if not subs:
+        return ['']
+    out = []
+    for sub in subs:
+        vis = o.isElementVisible(sub)
+        if vis == 0:
+            continue
+        child = o.getSubObject(sub, retType=1)
+        if child is None or (vis < 0 and not child.Visibility):
+            continue
+        out += [sub + s for s in _leaf_subs(child.getLinkedObject(True))]
+    return out
+
+
+def _add_facets(mesh, o, linear, angular):
+    """Append everything meshable in `o` to `mesh`, placed where it is; the facet count added.
+
+    Mesh.addMesh() ignores placements and a link hands out its target's Mesh unmoved, so
+    each leaf is taken in its own coordinates and moved by the matrix of its path.
+    """
+    import Mesh
+    import MeshPart
+    before = mesh.CountFacets
+    for sub in _leaf_subs(o):
+        leaf = o.getSubObject(sub, retType=1).getLinkedObject(True)
+        if leaf.isDerivedFrom('Mesh::Feature'):
+            part = Mesh.Mesh(leaf.Mesh)
+            part.Placement = App.Placement()
+        else:
+            shape = leaf.getSubObject('', transform=False)
+            if not getattr(shape, 'Faces', None):
+                continue
+            part = MeshPart.meshFromShape(Shape=shape, LinearDeflection=linear,
+                                          AngularDeflection=angular, Relative=False)
+        part.transform(o.getSubObject(sub, retType=6))
+        mesh.addMesh(part)
+    return mesh.CountFacets - before
+
+
 def _tool(kind, a):
     Gui = _gui()
     d = App.ActiveDocument
@@ -1563,23 +1619,27 @@ def _tool(kind, a):
         elif mod == 'Mesh':
             import Mesh
             # Tessellate with the caller's deflections: a print-ready mesh is a choice, not
-            # Mesh.export's default. Objects without a solid shape (existing meshes) go
-            # through the plain exporter.
+            # Mesh.export's default. Existing meshes keep their own facets.
             ld = float(a.get('linear_deflection') or 0.1)
-            ad = math.radians(float(a.get('angular_deflection') or 0.5))
-            try:
-                import MeshPart
-            except ImportError:
-                MeshPart = None
-            solids = [o for o in objs if MeshPart is not None and hasattr(o, 'Shape') and not o.Shape.isNull()]
-            if solids:
-                m = Mesh.Mesh()
-                for o in solids:
-                    m.addMesh(MeshPart.meshFromShape(Shape=o.Shape, LinearDeflection=ld, AngularDeflection=ad, Relative=False))
-                m.write(out)
-                meshed = {'facets': m.CountFacets, 'linear_deflection': ld, 'angular_deflection_deg': float(a.get('angular_deflection') or 0.5)}
-            else:
-                Mesh.export(objs, out)
+            deg = float(a.get('angular_deflection') or 0.5)
+            named = bool(a.get('objects'))
+            if not named:
+                objs = _scene_objects(d)
+            m = Mesh.Mesh()
+            empty = []
+            for o in objs:
+                if not _add_facets(m, o, ld, math.radians(deg)):
+                    empty.append(o.Name)
+            # Someone who named an object is told when it is missing from the file. Without
+            # names, a sketch or a datum beside the solids is no reason to refuse the export.
+            if named and empty:
+                raise ToolError('no_geometry', 'Nothing to mesh in %s: no solid, surface or mesh. Export the '
+                                'others without it, or use step.' % ', '.join(empty))
+            if not m.CountFacets:
+                raise ToolError('no_geometry', 'No visible object has a solid, surface or mesh to export. '
+                                'Name the objects to export hidden ones.')
+            m.write(out)
+            meshed = {'facets': m.CountFacets, 'linear_deflection': ld, 'angular_deflection_deg': deg}
         elif mod:
             importlib.import_module(mod).export(objs, out)
         else:

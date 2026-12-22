@@ -357,7 +357,7 @@ cat <<EOF
 
   freecad-web is running:   http://localhost:$PORT/
 
-  Open it in Chrome or Edge 137+ (it needs JSPI, SharedArrayBuffer and WebGL2).
+  Open it in Chrome or Edge 137+, or Firefox 153+ (it needs JSPI, SharedArrayBuffer and WebGL2).
   Use localhost, not this machine's LAN IP -- the engine only starts on a secure context.
 
   Stop it:     cd $TREE && docker compose $DOWN_ARGS down

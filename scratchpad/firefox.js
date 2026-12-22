@@ -11,12 +11,14 @@
 //   4. whether the engine actually boots and does CAD work
 //
 //   node scratchpad/firefox.js [url]
-// Firefox comes from: npx @puppeteer/browsers install firefox@stable --path C:/tmp/browsers
+// Set FIREFOX_PATH (and CHROME_PATH for BROWSER=chrome) to the browser to use.
+// scratchpad/acceptance.js is the test with real mouse and keyboard input, on a local copy.
 const puppeteer = require('puppeteer-core');
+const SHOTS = require('os').tmpdir();
 const sl = (ms) => new Promise((r) => setTimeout(r, ms));
 const NL = String.fromCharCode(10);
 const URL = process.argv[2] || 'https://freecad.virtastic.app/';
-const FIREFOX = process.env.FIREFOX_PATH || 'C:/tmp/browsers/firefox/win64-stable_156.0.1/core/firefox.exe';
+const FIREFOX = process.env.FIREFOX_PATH || '/usr/bin/firefox';
 let fails = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
 
@@ -50,7 +52,7 @@ const PROBE_JS = `(async () => {
   // BROWSER=chrome runs the identical checks in Chrome, to tell a Firefox divergence from a
   // property of the app.
   const b = process.env.BROWSER === 'chrome'
-    ? await puppeteer.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--no-sandbox', '--use-gl=angle'], defaultViewport: { width: 1400, height: 900 }, protocolTimeout: 900000, userDataDir: 'C:/Users/MICHAE~1/AppData/Local/Temp/fc-ffc-' + Date.now() })
+    ? await puppeteer.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--use-gl=angle'], defaultViewport: { width: 1400, height: 900 }, protocolTimeout: 900000, userDataDir: require('fs').mkdtempSync(SHOTS + '/fc-ffc-') })
     : await puppeteer.launch({ browser: 'firefox', executablePath: FIREFOX, headless: true,
     defaultViewport: { width: 1400, height: 900 }, protocolTimeout: 900000,
     // memory64 + JSPI are on by default in 153+; these only matter on an older build
@@ -112,16 +114,16 @@ const PROBE_JS = `(async () => {
     console.log('  geometry: ' + geom);
     let g = {}; try { g = JSON.parse(geom) || {}; } catch (e) {}
     ok(g.volume === 6000 && g.verts === 8, 'OCCT computes a correct solid in Firefox: ' + JSON.stringify(g));
-    await p.screenshot({ path: 'C:/tmp/firefox-freecad.png' });
+    await p.screenshot({ path: SHOTS + '/firefox-freecad.png' });
     // real input: a menu click and a modal dialog (the nested event loop JSPI has to suspend)
     await p.mouse.click(611, 11); await sl(1500);
-    await p.screenshot({ path: 'C:/tmp/firefox-menu.png' });
+    await p.screenshot({ path: SHOTS + '/firefox-menu.png' });
     const about = await p.evaluate(() => { const m = window.fcInstance; return !!m; });
     await p.keyboard.press('Escape'); await sl(800);
     await p.mouse.click(611, 11); await sl(1200);
-    await p.screenshot({ path: 'C:/tmp/firefox-menu2.png' });
+    await p.screenshot({ path: SHOTS + '/firefox-menu2.png' });
     await p.mouse.click(670, 313); await sl(3000);
-    await p.screenshot({ path: 'C:/tmp/firefox-about.png' });
+    await p.screenshot({ path: SHOTS + '/firefox-about.png' });
     // A page Python call is a silent no-op while another is in flight, so resend until
     // the answer file appears.
     let modal = null;
@@ -153,7 +155,7 @@ const PROBE_JS = `(async () => {
     ok(/About/i.test(modal || '') || /^NoneType/.test(after || ''),
        'a real click opens Help > About, a real click on OK closes it, and Python runs after: ' + (modal || after));
     if (!modal) console.log('  KNOWN GAP (Firefox): Python called during an open modal waits until it closes');
-    console.log('  screenshot: C:/tmp/firefox-freecad.png');
+    console.log('  screenshot: ' + SHOTS + '/firefox-freecad.png');
   }
   if (errors.length) console.log('  page errors: ' + JSON.stringify(errors.slice(0, 5)));
   ok(errors.length === 0, 'no page errors (' + errors.length + ')');

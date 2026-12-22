@@ -79,6 +79,21 @@ None of these compiles the WebAssembly engine from source. That is a separate ~7
 job needing ~100 GB of disk and 16+ GB of RAM, and it is documented in
 [BUILD-WEH.md](BUILD-WEH.md).
 
+### Without Docker: your own web server
+
+Releases after v1.0.9 carry `freecad-web-<tag>-webroot.tar.gz` and a `.sha256`: the files the
+container serves, already patched, translated and stamped.
+
+```bash
+sha256sum -c freecad-web-<tag>-webroot.tar.gz.sha256
+```
+
+Unpack it and serve `html/`. `nginx.conf` next to it is the container's own configuration. If you
+use another server, copy its headers: the isolation headers are required, and `FreeCAD.data.gz`
+must go out with `Content-Encoding: gzip`. With nginx, create `/var/log/fcweb` first, because the
+configuration logs there. To build the same tarball from an image you have:
+`bash tools/pack-web-root.sh <image> <tag>`.
+
 ### Options
 
 | Flag | Environment variable | Default |
@@ -99,8 +114,8 @@ thing unless you are deliberately mixing a newer installer with an older engine.
 - **Docker Engine 20.10+** with the Compose V2 plugin (`docker compose`, a space rather
   than a hyphen). Docker Desktop on Windows and macOS includes both.
 - **~5 GiB free** in Docker's storage for a local build; the finished image is ~1.1 GB.
-- **Chrome or Edge 137+.** Firefox and Safari lack JSPI and are refused at the boot screen
-  having downloaded nothing. This is a browser limitation, not an installation problem.
+- **Chrome or Edge 137+, or Firefox 153+.** Safari lacks JSPI and is refused at the boot
+  screen having downloaded nothing. This is a browser limitation, not an installation problem.
 
 ### Use `localhost`, not the machine's LAN IP
 

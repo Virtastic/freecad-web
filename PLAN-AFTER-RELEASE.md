@@ -175,16 +175,16 @@ Two things it will not do, both learned by running it against itself:
 
 ---
 
-## 3. Firefox and Safari — NOT A TARGET
+## 3. Firefox — WORKS since 153; Safari — waiting for JSPI
 
-Chrome and Edge are the supported browsers, by decision. This is not a gap to close, and
-the Asyncify fallback is not work anyone should schedule.
+Firefox ships memory64 (134) and JSPI (153), so the build that runs in Chrome runs there
+unchanged. No second artifact was needed. `scratchpad/acceptance.js` is the check, with real
+input in both browsers: open the app, create a document, pick, rotate and zoom in the 3D
+view, save (GitHub #24). What still differs is in the README's limits table.
 
-Recorded here because it keeps being re-raised as a limitation -- including by me, in the
-first version of this plan, where it was sized at two to three days and called "the
-audience doubler". That was an assumption about the product, not a requirement of it. The
-app refuses other browsers up front, having downloaded nothing, which is the correct
-behaviour for a deliberate support boundary.
+The Asyncify fallback is still not work anyone should schedule. Safari has no JSPI and is
+refused up front, having downloaded nothing; the page's gate tests for the feature, not the
+name, so it opens by itself the day Safari ships it.
 
 ## 4. Addons with compiled extensions — NO-GO for now, with the evidence
 

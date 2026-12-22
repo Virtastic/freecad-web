@@ -99,6 +99,7 @@ function makeSandbox(opts = {}) {
     stageFiles: () => [],
     pickMaster: () => null,
     watchForMissingLinks: () => {},
+    newFileAt: () => {},
     fcInstance: opts.ready
       ? { FS: { writeFile: (p, b) => (opts.written || []).push([p, b.length]), mkdirTree() {} } }
       : null,
@@ -259,7 +260,7 @@ console.log('server files, page half, no server:');
 }
 
 // BOTH save paths must copy to the server. Found by the manual pass on 2026-10-01:
-// plain File > Save and Ctrl+S land in download(), which had no reference to the server
+// Ctrl+S lands in download() (its body is downloadActive()), which had no reference to the server
 // copy at all -- only Save As / Export do, because those go through getSaveFileName and
 // are announced by registerSave() into the save watcher. The symptom was a document that
 // synced after Save As and then never updated again however often it was saved.
@@ -270,11 +271,13 @@ console.log('server files, page half, no server:');
 // grepped, so the watcher's call cannot mask its absence.
 {
   const src = fs.readFileSync(HTML, 'utf8');
-  const m = src.match(/  async function download\(\)\{[\s\S]*?\n  \}\n/);
-  ok(!!m, 'download() is still present in the page');
+  const m = src.match(/  async function downloadActive\(\)\{[\s\S]*?\n  \}\n/);
+  ok(!!m && /async function download\(\)\{[\s\S]{0,200}?await downloadActive\(\)/.test(src), 'download() is still present in the page');
+  const d = src.match(/  function drainSaves\(FS\)\{[\s\S]*?\n  \}\n/);
+  ok(!!d && /saved\(path, bytes\)/.test(d[0]), 'File > Save on a document that has a file copies to the server too');
   if (m) {
     ok(m[0].indexOf('fcwebServerFiles.onSave') > 0,
-       'download() -- the File > Save / Ctrl+S path -- copies to the server');
+       'download() -- the Ctrl+S path -- copies to the server');
     // It must pass the bytes it just handed to the browser. Re-reading the staged file
     // cannot work: download() unlinks it before returning.
     ok(/onSave\(.*bytes\)/.test(m[0]), 'and passes the bytes, not a path to re-read');

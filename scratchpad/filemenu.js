@@ -91,8 +91,10 @@ const menuClick = async (p, top, entry) => {
   console.log('  dialog state: ' + await grab(p, 'SAVEDLG'));
   await p.keyboard.press('Escape'); await sl(2000);
 
-  // Export the selected solid (STEP) the same way
+  // Export the selected solid the same way. The page asks for name and format; Enter takes
+  // the default, 3MF. scratchpad/exportformats.js covers the other formats.
   const expClick = await menuClick(p, 'file', 'export');
+  await sl(1500); await p.keyboard.press('Enter');
   await sl(9000);
   console.log(`File > Export (${expClick}): downloaded ${JSON.stringify(ls())}`);
   await run(p, PY([
