@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Copyright (c) Virtastic
-"""Fail when a newer Playwright image exists, because a workaround is waiting on one.
+"""Fail when a newer Playwright image exists, so the boot gate runs in a current browser.
 
     python3 tools/check-playwright-current.py
 
-tools/boot-gate.py tolerates ONE renderer death per scenario. That tolerance is not about
-this build: the box's kernel log records the same segfault over and over, every one of them
-at the same instruction offset inside chrome-headless-shell --
+tools/boot-gate.py used to retry ONE renderer death per scenario, because the box's kernel
+log recorded the same segfault over and over, every one of them at the same instruction
+offset inside chrome-headless-shell --
 
     chrome-headless[810541]: segfault at 377e0899d000 ip 000060312b605554 error 4
       in chrome-headless-shell[4264554,603128e67000+9a6d000]
@@ -15,13 +15,13 @@ at the same instruction offset inside chrome-headless-shell --
 
 -- and disassembling that address gives a conservative pointer scan walking up a thread
 stack in 8-byte steps and reading one page past the end of the mapping. Our wasm is
-JIT-compiled into anonymous memory and cannot land on a stable ELF offset, so it is the
-browser, and Playwright v1.62.0-noble was the newest image published when this was written.
+JIT-compiled into anonymous memory and cannot land on a stable ELF offset, so it was the
+browser. The retry went away with the move to v1.63.0 (2026-09-16): a renderer death now
+fails its scenario.
 
-The danger is not the tolerance. It is that the tolerance OUTLIVES its cause: Chromium gets
-fixed, nobody notices, and the gate quietly keeps absorbing renderer deaths forever --
-including any this build eventually causes itself. So this fails the moment a newer image
-exists, which is the moment to bump the pin, re-run the gate, and DELETE the retry.
+That is why the pin has to stay current. With no retry, an old browser's fault reads as this
+build's, and a fix that already shipped is not being used. So this fails the moment a newer
+image exists, which is the moment to bump the pin and re-run the gate on it.
 
 Network failures are not build failures: if the registry cannot be reached this reports and
 exits 0. It is a reminder, not a dependency.
@@ -84,17 +84,14 @@ def main():
           % (newest + (len(releases),)))
 
     if newest <= version(pin):
-        print('   up to date; the renderer-death tolerance in tools/boot-gate.py still has '
-              'no browser to move to')
+        print('   up to date')
         return 0
 
     print('::error::a newer Playwright image exists: v%d.%d.%d-noble (pinned %s). '
-          'tools/boot-gate.py tolerates one renderer death per scenario ONLY because there '
-          'was no newer browser -- the crash is a Chromium segfault at a fixed instruction '
-          'offset, not this build. Bump the pin (and the playwright== pip pin beside it), '
-          're-run the gate, and if the deaths are gone DELETE the retry in run_scenario. If '
-          'they are not gone, update this message with what you measured.'
-          % (newest + (pin,)), file=sys.stderr)
+          'A renderer death fails its scenario in tools/boot-gate.py, so the gate has to run '
+          'in a current browser. Bump every pin in %s (and the playwright== pip pin beside '
+          'each), then re-run the gate on the new image.'
+          % (newest + (pin, PINNED_IN)), file=sys.stderr)
     return 1
 
 

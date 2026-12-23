@@ -45,11 +45,10 @@ jobs:
       - name: patch-freecad-js selftest
         run: python3 tools/patch-freecad-js.py --selftest
 
-      # boot-gate.py tolerates one renderer death per scenario, and only because the
-      # crash is a Chromium segfault at a fixed instruction offset with no newer
-      # browser to move to. This fails the moment there IS one, so the workaround
-      # cannot outlive its cause. An unreachable registry is not a build failure.
-      - name: A newer Playwright image would retire the renderer-death tolerance
+      # A renderer death fails its scenario in boot-gate.py, so the gate has to run in a
+      # current browser: an old one's crashes would read as this build's. This fails the
+      # moment a newer image exists. An unreachable registry is not a build failure.
+      - name: The boot gate runs in the newest Playwright image
         run: python3 tools/check-playwright-current.py
 
       # Proves the patches are present in what production is actually serving. This is the
